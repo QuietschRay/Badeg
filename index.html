@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AUFSTEHER 3000</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=VT323&family=Share+Tech+Mono&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #0a0a0f;
+    color: #c8f0c8;
+    font-family: 'Share Tech Mono', monospace;
+    overflow: hidden;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  #header {
+    padding: 6px 16px;
+    background: #0f1a0f;
+    border-bottom: 1px solid #1a4a1a;
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    flex-shrink: 0;
+  }
+
+  #header h1 {
+    font-family: 'VT323', monospace;
+    font-size: 28px;
+    color: #4aff4a;
+    letter-spacing: 3px;
+  }
+
+  #stats {
+    display: flex;
+    gap: 20px;
+    font-size: 13px;
+    color: #7ab87a;
+  }
+
+  #stats span { color: #4aff4a; }
+
+  #main {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  #canvas-wrap {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+  }
+
+  canvas {
+    display: block;
+    image-rendering: pixelated;
+  }
+
+  #sidebar {
+    width: 300px;
+    background: #0a0f0a;
+    border-left: 1px solid #1a4a1a;
+    display: flex;
+    flex-direction: column;
+    padding: 12px;
+    gap: 10px;
+    overflow-y: auto;
+    flex-shrink: 0;
+  }
+
+  .panel {
+    background: #0f1a0f;
+    border: 1px solid #1a4a1a;
+    border-radius: 4px;
+    padding: 10px 12px;
+  }
+
+  .panel-title {
+    font-family: 'VT323', monospace;
+    font-size: 18px;
+    color: #4aff4a;
+    margin-bottom: 8px;
+    letter-spacing: 2px;
+    border-bottom: 1px solid #1a4a1a;
+    padding-bottom: 4px;
+  }
+
+  #combo-display {
+    font-size: 12px;
+    line-height: 1.9;
+  }
+
+  .combo-step {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .combo-step.done { color: #4aff4a; }
+  .combo-step.active { color: #ffff00; animation: blink 0.4s infinite; }
+  .combo-step.pending { color: #2a4a2a; }
+  .combo-step.failed { color: #ff4444; }
+
+  @keyframes blink { 50% { opacity: 0; } }
+
+  .key-badge {
+    background: #1a2a1a;
+    border: 1px solid #2a5a2a;
+    border-radius: 3px;
+    padding: 1px 5px;
+    font-size: 11px;
+    font-family: 'Share Tech Mono', monospace;
+  }
+
+  .key-badge.done { background: #0a2a0a; border-color: #4aff4a; color: #4aff4a; }
+  .key-badge.active { background: #2a2a00; border-color: #ffff00; color: #ffff00; }
+  .key-badge.failed { background: #2a0000; border-color: #ff4444; color: #ff4444; }
+
+  #status-box {
+    font-size: 13px;
+    line-height: 1.7;
+  }
+
+  #fallen-msg {
+    font-family: 'VT323', monospace;
+    font-size: 22px;
+    color: #ff4444;
+    text-align: center;
+    animation: shake 0.1s infinite;
+    display: none;
+  }
+
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    25% { transform: translateX(-2px); }
+    75% { transform: translateX(2px); }
+  }
+
+  #progress-bar {
+    height: 8px;
+    background: #0f1a0f;
+    border: 1px solid #1a4a1a;
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  #progress-fill {
+    height: 100%;
+    background: #4aff4a;
+    transition: width 0.1s;
+    width: 100%;
+  }
+
+  #controls-hint {
+    font-size: 11px;
+    color: #3a6a3a;
+    line-height: 1.8;
+  }
+
+  #controls-hint b { color: #7ab87a; }
+
+  .step-num {
+    width: 18px;
+    height: 18px;
+    background: #1a2a1a;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    flex-shrink: 0;
+  }
+  .step-num.done { background: #0a4a0a; color: #4aff4a; }
+  .step-num.active { background: #4a4a00; color: #ffff00; }
+
+  #combo-timer-bar {
+    height: 4px;
+    background: #0f1a0f;
+    border: 1px solid #1a4a1a;
+    border-radius: 2px;
+    overflow: hidden;
+    display: none;
+  }
+
+  #combo-timer-fill {
+    height: 100%;
+    background: #ffaa00;
+    transition: width 0.05s linear;
+  }
+
+  #notification {
+    position: absolute;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: 'VT323', monospace;
+    font-size: 32px;
+    color: #ffff00;
+    pointer-events: none;
+    text-shadow: 0 0 10px #ffff00;
+    opacity: 0;
+    transition: opacity 0.2s;
+    white-space: nowrap;
+    z-index: 10;
+  }
+</style>
+</head>
+<body>
+
+<div id="header">
+  <h1>&#9632; AUFSTEHER 3000 &#9632;</h1>
+  <div id="stats">
+    Schritte: <span id="s-steps">0</span>
+    &nbsp;|&nbsp;
+    Stürze: <span id="s-falls">0</span>
+    &nbsp;|&nbsp;
+    Aufstände: <span id="s-rises">0</span>
+    &nbsp;|&nbsp;
+    Rekord: <span id="s-record">0</span>
+  </div>
+</div>
+
+<div id="main">
+  <div id="canvas-wrap">
+    <canvas id="c"></canvas>
+    <div id="notification"></div>
+  </div>
+
+  <div id="sidebar">
+    <div class="panel">
+      <div class="panel-title">STATUS</div>
+      <div id="status-box">Stehend. WASD = bewegen.</div>
+      <div id="fallen-msg">!! GEFALLEN !!</div>
+      <br>
+      <div id="progress-bar"><div id="progress-fill"></div></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">AUFSTEH-KOMBINATION</div>
+      <div id="combo-timer-bar"><div id="combo-timer-fill"></div></div>
+      <br>
+      <div id="combo-display">
+        <div style="color:#3a6a3a; font-size:12px;">— Nicht gefallen —</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">STEUERUNG</div>
+      <div id="controls-hint">
+        <b>W A S D</b> — Bewegen<br>
+        <b>SHIFT+W A S D</b> — Sprinten<br>
+        <br>
+        Nach ~8 Schritten:<br>
+        → Figur fällt um<br>
+        → Kombination erscheint<br>
+        → Alle Tasten drücken<br>
+        → In richtiger Reihenfolge!<br>
+        → Innert 10 Sek. pro Schritt!<br>
+        <br>
+        <b style="color:#ff8888;">Falsche Taste = Neustart!</b>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const wrap = document.getElementById('canvas-wrap');
+
+function resize() {
+  canvas.width = wrap.clientWidth;
+  canvas.height = wrap.clientHeight;
+}
+resize();
+window.addEventListener('resize', resize);
+
+const TILE = 48;
+const COLS = 80;
+const ROWS = 60;
+const SCROLL_MARGIN = 6;
+
+const TERRAIN_TYPES = {
+  GRASS: 0, ROCK: 1, MUD: 2, SWAMP: 3, GRAVEL: 4, SNOW: 5, SAND: 6
+};
+
+const TERRAIN_COLORS = {
+  0: ['#1a3a0a','#1e420c','#163208','#224810'],
+  1: ['#3a3530','#423d38','#2e2a26','#4a453e'],
+  2: ['#3a2a10','#3e2e12','#32230e','#443214'],
+  3: ['#1a2a1a','#1e321e','#162216','#223a22'],
+  4: ['#2a2820','#2e2c24','#22201a','#363228'],
+  5: ['#e0ecf0','#e8f2f6','#d8e8ee','#eef4f8'],
+  6: ['#d8c078','#dcc882','#d0b86e','#e0ca88'],
+};
+
+let map = [];
+let decorations = [];
+
+function genMap() {
+  map = [];
+  decorations = [];
+  for (let r = 0; r < ROWS; r++) {
+    map[r] = [];
+    for (let c = 0; c < COLS; c++) {
+      const n = noise(c * 0.08, r * 0.08);
+      const n2 = noise(c * 0.03 + 100, r * 0.03 + 100);
+      let t;
+      if (n < -0.5) t = TERRAIN_TYPES.SWAMP;
+      else if (n < -0.2) t = TERRAIN_TYPES.MUD;
+      else if (n < 0.1) t = TERRAIN_TYPES.GRASS;
+      else if (n < 0.3) t = TERRAIN_TYPES.GRAVEL;
+      else if (n2 > 0.4) t = TERRAIN_TYPES.SNOW;
+      else if (n > 0.5) t = TERRAIN_TYPES.ROCK;
+      else t = TERRAIN_TYPES.SAND;
+      map[r][c] = t;
+
+      if (Math.random() < 0.04 && t === TERRAIN_TYPES.GRASS) {
+        decorations.push({ r, c, type: 'tree', off: Math.random() * 0.4 - 0.2 });
+      } else if (Math.random() < 0.06 && t === TERRAIN_TYPES.ROCK) {
+        decorations.push({ r, c, type: 'rock', off: Math.random() * 0.4 - 0.2 });
+      } else if (Math.random() < 0.08 && t === TERRAIN_TYPES.SWAMP) {
+        decorations.push({ r, c, type: 'reed', off: Math.random() * 0.3 - 0.15 });
+      }
+    }
+  }
+}
+
+function noise(x, y) {
+  return Math.sin(x * 1.7 + 0.3) * Math.cos(y * 1.3 + 0.7)
+       + Math.sin(x * 0.9 + y * 1.1) * 0.5
+       + Math.cos(x * 2.3 - y * 0.8) * 0.3;
+}
+
+let player = { x: 10, y: 10, facing: 0, fallen: false, fallAngle: 0, fallDir: 0 };
+let cam = { x: 0, y: 0 };
+let steps = 0;
+let falls = 0;
+let rises = 0;
+let stepRecord = 0;
+let stepsThisRun = 0;
+let stepsUntilFall = 7 + Math.floor(Math.random() * 5);
+let keys = {};
+
+let combo = null;
+let comboTimer = 0;
+const COMBO_TIME = 10.0;
+
+let animFallTimer = 0;
+const ANIM_FALL_DUR = 0.4;
+
+function genCombo() {
+  const ALL_KEYS = [
+    'Q','E','R','T','U','I','O','P',
+    'F','G','H','J','K','L',
+    'Z','X','C','V','B','N','M',
+    '1','2','3','4','5',
+    'ArrowUp','ArrowDown','ArrowLeft','ArrowRight',
+    'Tab','CapsLock','Backspace','Enter',
+  ];
+  const MODS = ['SHIFT+','CTRL+','ALT+',''];
+
+  const steps = [];
+  const count = 10 + Math.floor(Math.random() * 6);
+  const used = new Set();
+
+  for (let i = 0; i < count; i++) {
+    let key, label, mod;
+    let attempts = 0;
+    do {
+      key = ALL_KEYS[Math.floor(Math.random() * ALL_KEYS.length)];
+      mod = MODS[Math.floor(Math.random() * MODS.length)];
+      label = mod + key;
+      attempts++;
+    } while (used.has(label) && attempts < 50);
+    used.add(label);
+
+    const subsequence = [];
+    const subCount = 2 + Math.floor(Math.random() * 4);
+    const subUsed = new Set([label]);
+    for (let j = 0; j < subCount; j++) {
+      let sk, sm, sl;
+      let sattempts = 0;
+      do {
+        sk = ALL_KEYS[Math.floor(Math.random() * ALL_KEYS.length)];
+        sm = MODS[Math.floor(Math.random() * MODS.length)];
+        sl = sm + sk;
+        sattempts++;
+      } while (subUsed.has(sl) && sattempts < 50);
+      subUsed.add(sl);
+      subsequence.push({ key: sk, mod: sm.replace('+',''), label: sl, done: false, failed: false });
+    }
+
+    steps.push({
+      key, mod: mod.replace('+',''), label, done: false, failed: false,
+      subsequence, subIndex: -1
+    });
+  }
+
+  return { steps, stepIndex: 0, failed: false };
+}
+
+function getKeyLabel(e) {
+  let label = '';
+  if (e.shiftKey && e.key !== 'Shift') label += 'SHIFT+';
+  if (e.ctrlKey && e.key !== 'Control') label += 'CTRL+';
+  if (e.altKey && e.key !== 'Alt') label += 'ALT+';
+  label += e.key.toUpperCase().replace(' ','SPACE');
+  return label;
+}
+
+function getModFromEvent(e) {
+  if (e.shiftKey && e.key !== 'Shift') return 'SHIFT';
+  if (e.ctrlKey && e.key !== 'Control') return 'CTRL';
+  if (e.altKey && e.key !== 'Alt') return 'ALT';
+  return '';
+}
+
+document.addEventListener('keydown', (e) => {
+  e.preventDefault();
+  const k = e.key;
+  keys[k] = true;
+
+  if (player.fallen && combo && !combo.failed) {
+    handleComboKey(e);
+    return;
+  }
+});
+
+document.addEventListener('keyup', (e) => {
+  keys[e.key] = false;
+});
+
+function handleComboKey(e) {
+  comboTimer = COMBO_TIME;
+  const step = combo.steps[combo.stepIndex];
+  if (!step) return;
+
+  const pressedKey = e.key.toUpperCase();
+  const pressedMod = getModFromEvent(e);
+  const pressedLabel = getKeyLabel(e);
+
+  if (step.subIndex === -1) {
+    const expectedLabel = step.label.toUpperCase();
+    if (pressedLabel === expectedLabel) {
+      step.done = true;
+      step.subIndex = 0;
+      if (step.subsequence.length === 0) {
+        advanceComboStep();
+      }
+      renderCombo();
+    } else {
+      failCombo();
+    }
+  } else {
+    const sub = step.subsequence[step.subIndex];
+    const expectedLabel = sub.label.toUpperCase();
+    if (pressedLabel === expectedLabel) {
+      sub.done = true;
+      step.subIndex++;
+      if (step.subIndex >= step.subsequence.length) {
+        advanceComboStep();
+      }
+      renderCombo();
+    } else {
+      failCombo();
+    }
+  }
+}
+
+function advanceComboStep() {
+  combo.stepIndex++;
+  if (combo.stepIndex >= combo.steps.length) {
+    riseUp();
+  }
+  renderCombo();
+}
+
+function failCombo() {
+  combo.failed = true;
+  document.getElementById('combo-display').innerHTML = '<div style="color:#ff4444;font-size:13px;text-align:center;">!! FALSCHE TASTE !!</div>';
+  showNotification('FALSCH! NEU STARTEN!', '#ff4444');
+  setTimeout(() => {
+    combo = genCombo();
+    comboTimer = COMBO_TIME;
+    renderCombo();
+  }, 1200);
+}
+
+function riseUp() {
+  player.fallen = false;
+  player.fallAngle = 0;
+  rises++;
+  stepsUntilFall = 7 + Math.floor(Math.random() * 5);
+  combo = null;
+  document.getElementById('fallen-msg').style.display = 'none';
+  document.getElementById('status-box').textContent = 'Aufgestanden! WASD = bewegen.';
+  document.getElementById('combo-display').innerHTML = '<div style="color:#3a6a3a;font-size:12px;">— Bereit —</div>';
+  document.getElementById('combo-timer-bar').style.display = 'none';
+  document.getElementById('progress-fill').style.width = '100%';
+  document.getElementById('s-rises').textContent = rises;
+  showNotification('AUFGESTANDEN!', '#4aff4a');
+}
+
+function renderCombo() {
+  if (!combo) return;
+  const el = document.getElementById('combo-display');
+  let html = '';
+  combo.steps.forEach((step, i) => {
+    const isCurrent = i === combo.stepIndex && !combo.failed;
+    const isDone = step.done && step.subIndex >= step.subsequence.length;
+    const stateClass = isDone ? 'done' : (isCurrent ? 'active' : 'pending');
+    const badgeClass = isDone ? 'done' : (isCurrent ? 'active' : '');
+
+    html += `<div class="combo-step ${stateClass}">`;
+    html += `<span class="step-num ${isDone ? 'done' : (isCurrent ? 'active' : '')}">${i+1}</span>`;
+    html += `<span class="key-badge ${badgeClass}">${step.label}</span>`;
+    html += ` <span style="font-size:10px;color:#2a5a2a">dann:</span> `;
+
+    step.subsequence.forEach((sub, j) => {
+      let subClass = '';
+      if (step.done && step.subIndex > j) subClass = 'done';
+      else if (isCurrent && step.subIndex === j) subClass = 'active';
+      html += `<span class="key-badge ${subClass}">${sub.label}</span> `;
+    });
+
+    html += '</div>';
+  });
+  el.innerHTML = html;
+}
+
+let moveTimer = 0;
+const MOVE_DELAY = 0.12;
+
+let lastTime = 0;
+function loop(ts) {
+  const dt = Math.min((ts - lastTime) / 1000, 0.1);
+  lastTime = ts;
+
+  update(dt);
+  draw();
+  requestAnimationFrame(loop);
+}
+
+function update(dt) {
+  if (player.fallen) {
+    if (animFallTimer < ANIM_FALL_DUR) {
+      animFallTimer = Math.min(animFallTimer + dt, ANIM_FALL_DUR);
+      player.fallAngle = (animFallTimer / ANIM_FALL_DUR) * (Math.PI / 2) * player.fallDir;
+    }
+
+    if (combo && !combo.failed) {
+      comboTimer -= dt;
+      const pct = Math.max(0, comboTimer / COMBO_TIME) * 100;
+      document.getElementById('combo-timer-fill').style.width = pct + '%';
+      if (comboTimer <= 0) {
+        failCombo();
+      }
+    }
+    return;
+  }
+
+  let dx = 0, dy = 0;
+  const speed = (keys['Shift']) ? 2 : 1;
+  if (keys['w'] || keys['W']) { dy = -speed; player.facing = 0; }
+  else if (keys['s'] || keys['S']) { dy = speed; player.facing = 2; }
+  if (keys['a'] || keys['A']) { dx = -speed; player.facing = 3; }
+  else if (keys['d'] || keys['D']) { dx = speed; player.facing = 1; }
+
+  if (dx !== 0 || dy !== 0) {
+    moveTimer -= dt;
+    if (moveTimer <= 0) {
+      moveTimer = MOVE_DELAY;
+      const nx = Math.max(1, Math.min(COLS - 2, player.x + dx));
+      const ny = Math.max(1, Math.min(ROWS - 2, player.y + dy));
+      if (nx !== player.x || ny !== player.y) {
+        player.x = nx;
+        player.y = ny;
+        steps++;
+        stepsThisRun++;
+        document.getElementById('s-steps').textContent = steps;
+        if (stepsThisRun > stepRecord) {
+          stepRecord = stepsThisRun;
+          document.getElementById('s-record').textContent = stepRecord;
+        }
+        const pct = Math.max(0, 1 - stepsThisRun / stepsUntilFall) * 100;
+        document.getElementById('progress-fill').style.width = pct + '%';
+
+        if (stepsThisRun >= stepsUntilFall) {
+          fall();
+        }
+      }
+    }
+  } else {
+    moveTimer = 0;
+  }
+
+  const tw = canvas.width / TILE;
+  const th = canvas.height / TILE;
+  const targetCamX = player.x - tw / 2;
+  const targetCamY = player.y - th / 2;
+  cam.x += (targetCamX - cam.x) * 0.1;
+  cam.y += (targetCamY - cam.y) * 0.1;
+}
+
+function fall() {
+  player.fallen = true;
+  player.fallDir = Math.random() < 0.5 ? 1 : -1;
+  player.fallAngle = 0;
+  animFallTimer = 0;
+  falls++;
+  stepsThisRun = 0;
+  document.getElementById('s-falls').textContent = falls;
+  document.getElementById('fallen-msg').style.display = 'block';
+  document.getElementById('status-box').textContent = 'Gefallen! Kombination eingeben!';
+
+  combo = genCombo();
+  comboTimer = COMBO_TIME;
+  renderCombo();
+  document.getElementById('combo-timer-bar').style.display = 'block';
+  document.getElementById('combo-timer-fill').style.width = '100%';
+  showNotification('GEFALLEN!', '#ff4444');
+}
+
+function showNotification(text, color) {
+  const el = document.getElementById('notification');
+  el.textContent = text;
+  el.style.color = color;
+  el.style.opacity = '1';
+  clearTimeout(el._t);
+  el._t = setTimeout(() => { el.style.opacity = '0'; }, 1500);
+}
+
+function draw() {
+  ctx.fillStyle = '#0a0a0f';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  const startC = Math.floor(cam.x) - 1;
+  const startR = Math.floor(cam.y) - 1;
+  const endC = startC + Math.ceil(canvas.width / TILE) + 3;
+  const endR = startR + Math.ceil(canvas.height / TILE) + 3;
+
+  for (let r = startR; r < endR; r++) {
+    for (let c = startC; c < endC; c++) {
+      if (r < 0 || r >= ROWS || c < 0 || c >= COLS) {
+        ctx.fillStyle = '#050508';
+        ctx.fillRect(
+          Math.round((c - cam.x) * TILE),
+          Math.round((r - cam.y) * TILE),
+          TILE + 1, TILE + 1
+        );
+        continue;
+      }
+      const t = map[r][c];
+      const cols = TERRAIN_COLORS[t];
+      const idx = ((r * 7 + c * 13) % 4 + 4) % 4;
+      ctx.fillStyle = cols[idx];
+      const px = Math.round((c - cam.x) * TILE);
+      const py = Math.round((r - cam.y) * TILE);
+      ctx.fillRect(px, py, TILE + 1, TILE + 1);
+
+      // Noise detail
+      if (Math.abs((r * 17 + c * 31) % 11) < 2) {
+        ctx.fillStyle = 'rgba(0,0,0,0.15)';
+        ctx.fillRect(px + TILE/3, py + TILE/3, TILE/4, TILE/4);
+      }
+    }
+  }
+
+  decorations.forEach(d => {
+    const sc = d.c + d.off;
+    const sr = d.r;
+    if (sc < startC || sc > endC || sr < startR || sr > endR) return;
+    const px = (sc - cam.x) * TILE + TILE / 2;
+    const py = (sr - cam.y) * TILE + TILE / 2;
+    if (d.type === 'tree') drawTree(px, py);
+    else if (d.type === 'rock') drawRock(px, py);
+    else if (d.type === 'reed') drawReed(px, py);
+  });
+
+  drawPlayer();
+}
+
+function drawTree(px, py) {
+  ctx.fillStyle = '#2a1a08';
+  ctx.fillRect(px - 3, py - 2, 6, 16);
+  ctx.fillStyle = '#0a2a0a';
+  ctx.beginPath();
+  ctx.moveTo(px, py - 22);
+  ctx.lineTo(px - 12, py + 4);
+  ctx.lineTo(px + 12, py + 4);
+  ctx.fill();
+  ctx.fillStyle = '#0e360e';
+  ctx.beginPath();
+  ctx.moveTo(px, py - 30);
+  ctx.lineTo(px - 9, py - 8);
+  ctx.lineTo(px + 9, py - 8);
+  ctx.fill();
+}
+
+function drawRock(px, py) {
+  ctx.fillStyle = '#4a453e';
+  ctx.beginPath();
+  ctx.ellipse(px, py, 10, 7, -0.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#5a5550';
+  ctx.beginPath();
+  ctx.ellipse(px - 2, py - 2, 5, 4, -0.3, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawReed(px, py) {
+  for (let i = -1; i <= 1; i++) {
+    ctx.strokeStyle = '#2a4a1a';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(px + i * 6, py + 8);
+    ctx.lineTo(px + i * 6 + i, py - 14);
+    ctx.stroke();
+    ctx.fillStyle = '#3a6a1a';
+    ctx.fillRect(px + i * 6 + i - 2, py - 18, 4, 8);
+  }
+}
+
+function drawPlayer() {
+  const px = (player.x - cam.x) * TILE + TILE / 2;
+  const py = (player.y - cam.y) * TILE + TILE / 2;
+
+  ctx.save();
+  ctx.translate(px, py);
+
+  if (player.fallen) {
+    const angle = player.fallAngle;
+    ctx.rotate(angle);
+    ctx.translate(0, 0);
+    drawStickFigure(true);
+  } else {
+    drawStickFigure(false);
+  }
+
+  ctx.restore();
+}
+
+function drawStickFigure(fallen) {
+  const col = fallen ? '#ff8844' : '#4aff4a';
+  const col2 = fallen ? '#ff6622' : '#2acc2a';
+
+  ctx.strokeStyle = col;
+  ctx.lineWidth = 3;
+  ctx.lineCap = 'round';
+
+  if (!fallen) {
+    // Head
+    ctx.fillStyle = col2;
+    ctx.beginPath();
+    ctx.arc(0, -18, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = col;
+    ctx.stroke();
+
+    // Body
+    ctx.beginPath();
+    ctx.moveTo(0, -12);
+    ctx.lineTo(0, 4);
+    ctx.stroke();
+
+    // Arms - animated based on facing
+    const t = Date.now() / 200;
+    ctx.beginPath();
+    ctx.moveTo(0, -8);
+    ctx.lineTo(-10, -2 + Math.sin(t) * 3);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(0, -8);
+    ctx.lineTo(10, -2 - Math.sin(t) * 3);
+    ctx.stroke();
+
+    // Legs
+    ctx.beginPath();
+    ctx.moveTo(0, 4);
+    ctx.lineTo(-7, 16 + Math.sin(t) * 4);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(0, 4);
+    ctx.lineTo(7, 16 - Math.sin(t) * 4);
+    ctx.stroke();
+  } else {
+    // Fallen: horizontal
+    ctx.fillStyle = col2;
+    ctx.beginPath();
+    ctx.arc(-16, -2, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = col;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(-10, -2);
+    ctx.lineTo(6, -2);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(0, -2);
+    ctx.lineTo(-2, -12);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(0, -2);
+    ctx.lineTo(-4, -10);
+    ctx.stroke();
+
+    // Wiggly legs
+    const t = Date.now() / 100;
+    ctx.beginPath();
+    ctx.moveTo(6, -2);
+    ctx.lineTo(14, -2 + Math.sin(t) * 5);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(6, -2);
+    ctx.lineTo(12, -2 - Math.sin(t) * 5);
+    ctx.stroke();
+
+    // Stars/dizzy
+    for (let i = 0; i < 3; i++) {
+      const a = Date.now() / 300 + i * Math.PI * 2 / 3;
+      const sx = -16 + Math.cos(a) * 12;
+      const sy = -14 + Math.sin(a) * 6;
+      ctx.fillStyle = '#ffff00';
+      ctx.font = '10px serif';
+      ctx.fillText('★', sx - 5, sy + 4);
+    }
+  }
+}
+
+genMap();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
